@@ -133,7 +133,9 @@ export function map(f: Facts, o: RenderOptions): string {
     ...(f.isPackage ? [] : [...(f.present === null ? ["access.schemes"] : []), ...(f.files.processed === null ? ["handling.processed_in"] : []), ...(f.files.kept === null ? ["handling.retention_max_days"] : [])]),
     ...(f.refuses.length ? [] : ["refuses"]),
   ]);
-  const offers = f.offers.map((x) => `<div><h2>${esc(x.name)}</h2>${x.label ? `<span>${esc(x.label)}</span>` : ""}${x.price?.amount ? `<p>${esc(x.price.amount)} <small>${esc(x.price.per)}</small></p>` : `<p class="sm">${x.price ? "Price in its signed terms" : "Price not stated"}</p>`}${x.tries ? `<span>Free tries: ${esc(`${x.tries.n} ${x.tries.per}`)}</span>` : ""}${x.most ? `<span>${esc(`${x.most.n} ${x.most.unit} at most: ${x.most.holds}`)}</span>` : ""}${x.state ? `<span>${esc(x.state)}</span>` : ""}</div>`).join("");
+  // Many offers with no price among them say so once.
+  const many = f.offers.length > 4 && f.offers.every((x) => !x.price && !x.tries && !x.most && !x.state && !x.label);
+  const offers = many ? `<div class="all"><h2>What it offers. Price not stated.</h2><ul>${f.offers.map((x) => `<li>${esc(x.name)}</li>`).join("")}</ul></div>` : f.offers.map((x) => `<div><h2>${esc(x.name)}</h2>${x.label ? `<span>${esc(x.label)}</span>` : ""}${x.price?.amount ? `<p>${esc(x.price.amount)} <small>${esc(x.price.per)}</small></p>` : `<p class="sm">${x.price ? "Price in its signed terms" : "Price not stated"}</p>`}${x.tries ? `<span>Free tries: ${esc(`${x.tries.n} ${x.tries.per}`)}</span>` : ""}${x.most ? `<span>${esc(`${x.most.n} ${x.most.unit} at most: ${x.most.holds}`)}</span>` : ""}${x.state ? `<span>${esc(x.state)}</span>` : ""}</div>`).join("");
   const tests = f.offers.flatMap((x) => x.tests).map((t) => `<div><h2>Tests</h2><p>${t.p} <small>passed</small></p><span>${t.f} failed, ${t.u} unclear</span><span>${esc(t.set)}</span></div>`).join("");
   return `<div class="stage"><div class="wrap">
   <header class="head"><div><h1>${esc(f.name)}</h1>${lede(f)}${byLine(f)}</div>${f.isPackage ? "" : reachIt(f, o)}</header>

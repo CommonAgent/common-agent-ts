@@ -28,6 +28,13 @@ function offer(x: Offer): string {
   ].join(""), x.label);
 }
 
+/** The offers past the first few: each with its price, or by name alone, saying once that none gives one. */
+function alsoOffers(xs: Offer[]): string {
+  if (!xs.length) return "";
+  if (xs.some((x) => x.price)) return block("It also offers", xs.map((x) => row(esc(x.name), x.price ? esc(priceText(x)) : NOT_STATED, x.price ? x.priceSrc : "")).join(""));
+  return `<section class="b"><h2>It also offers</h2><dl>${row(xs.length === 1 ? "Its price" : "Their prices", NOT_STATED, "")}</dl><ul class="offers">${xs.map((x) => `<li>${esc(x.name)}</li>`).join("")}</ul></section>`;
+}
+
 export function label(f: Facts, o: RenderOptions): string {
   const st = f.starts, fr = f.files, a = f.attested;
   // Each path here has a row of its own that says Not stated.
@@ -50,7 +57,7 @@ export function label(f: Facts, o: RenderOptions): string {
   <header class="head"><h1${f.name.length > 14 ? ` class="long"` : ""}>${esc(f.name)}</h1><div>${lede(f)}${byLine(f)}</div></header>
   <div class="cols">
     ${f.offers.slice(0, FULL).map(offer).join("")}
-    ${block("It also offers", f.offers.slice(FULL).map((x) => row(esc(x.name), x.price ? esc(priceText(x)) : NOT_STATED, x.price ? x.priceSrc : "")).join(""))}
+    ${alsoOffers(f.offers.slice(FULL))}
     ${block("What it can reach", f.systems === null ? row("Systems", NOT_STATED, "") : f.systems.map((y) => row(esc(y.name), esc(y.access), f.systemsSrc)).join("") || row("Systems", "None", f.systemsSrc))}
     ${block("What makes it start", starts)}
     ${f.isPackage ? "" : block("Your files", fact("Processed in", fr.processed, fr.src.processed) + fact("Kept for", fr.kept, fr.src.kept) + fact("Used in later jobs", fr.later, fr.src.later) + fact("Other services that see them", fr.others, fr.src.others))}

@@ -47,9 +47,9 @@ mark{background:var(--ink);color:var(--paper);font-weight:700;padding:1px 7px 2p
 .addr .go{flex:1 0 auto;display:flex;align-items:center;justify-content:center;font-weight:700;text-decoration:none;padding:0 18px;min-height:46px;white-space:nowrap}
 
 .sheet{background:var(--paper);max-width:1240px;margin:0 auto;border:3px solid var(--ink);border-bottom:0;padding:14px 20px 0;line-height:1.3}
-.L .head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,380px);gap:32px;align-items:end;border-bottom:16px solid var(--ink);padding-bottom:12px}
-.L h1{font:900 clamp(54px,9.6vw,128px)/.84 "Archivo","Arial Narrow",Impact,sans-serif;font-stretch:75%;letter-spacing:-.025em;padding-top:8px;overflow-wrap:break-word}
-.L h1.long{font-size:clamp(44px,6.4vw,84px);line-height:.9}
+.L .head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,380px);gap:32px;align-items:end;border-bottom:16px solid var(--ink);padding-bottom:16px}
+.L h1{font:900 clamp(54px,9.6vw,128px)/.94 "Archivo","Arial Narrow",Impact,sans-serif;font-stretch:75%;letter-spacing:-.025em;padding-top:8px;overflow-wrap:break-word}
+.L h1.long{font-size:clamp(44px,6.4vw,84px);line-height:.96}
 .L .lede{font-size:19px}
 .L .by{margin-top:6px;font-weight:600}
 .cols{columns:3 330px;column-gap:37px;column-rule:1.5px solid var(--ink)}
@@ -69,6 +69,7 @@ mark{background:var(--ink);color:var(--paper);font-weight:700;padding:1px 7px 2p
 .key{display:flex;gap:7px 16px;flex-wrap:wrap;font-size:15px}
 .L .key{padding:7px 0;border-bottom:1px solid var(--ink)}
 .key span{display:flex;gap:6px;align-items:center}
+.offers li{padding:6px 0;border-bottom:1px solid var(--ink);font-weight:700;break-inside:avoid}
 .L .ns{padding-top:7px;display:grid;gap:4px}
 .words{border-top:16px solid var(--ink);padding:12px 0 16px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 28px;font-size:17px;line-height:1.35}
 .words h3{font:800 17px/1.2 "Archivo",Arial,sans-serif;margin-bottom:5px}
@@ -102,6 +103,9 @@ mark{background:var(--ink);color:var(--paper);font-weight:700;padding:1px 7px 2p
 .map .me rect{fill:#0B1846}
 .map .me .t{font-size:28px;font-weight:800;letter-spacing:-.02em}
 .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:26px 40px;padding:34px 0 30px}
+.facts .all{grid-column:1/-1}
+.facts .all ul{columns:4 230px;column-gap:32px;margin-top:10px}
+.facts .all li{break-inside:avoid;padding-bottom:7px;font-weight:600}
 .facts h2{font-weight:600;font-size:17px;color:var(--soft)}
 .facts p{font-weight:800;font-size:42px;line-height:1.1;letter-spacing:-.03em;margin-top:3px}
 .facts p.sm{font-size:21px;line-height:1.3;letter-spacing:0}
@@ -166,6 +170,10 @@ sup{font:500 .62em/0 "Schibsted Grotesk",system-ui,sans-serif;letter-spacing:0;m
 .also p{color:var(--soft);margin-top:3px}
 .also .p{font-weight:700;font-size:22px;line-height:1.1}
 .also .p small{font:500 15px/1.2 "Schibsted Grotesk",system-ui,sans-serif}
+.also.many{grid-template-columns:minmax(0,1fr)}
+.also.many small{font:400 15px/1.3 "Schibsted Grotesk",system-ui,sans-serif;color:var(--soft);margin-left:10px}
+.also.many ul{columns:3 260px;column-gap:32px}
+.also.many li{break-inside:avoid;padding-bottom:6px}
 .body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,390px);gap:40px 64px;padding:44px 0;align-items:start}
 .body.alone{grid-template-columns:minmax(0,1fr)}
 .prose{font-size:19px;display:grid;gap:12px;max-width:38em}

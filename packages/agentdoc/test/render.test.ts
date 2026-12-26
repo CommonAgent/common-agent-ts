@@ -156,6 +156,16 @@ describe("render", () => {
     for (let i = 1; i <= 15; i++) expect(html).toContain(`system-${i}<`);
   });
 
+  it("says once that many offers give no price", async () => {
+    const offerings = Array.from({ length: 12 }, (_, i) => ({ id: `job-${i + 1}`, name: `Job ${i + 1}`, inputs: [{ name: "notes", kind: "text", required: true }], outputs: [{ name: "reply", kind: "text", when: "per_task" }] }));
+    const html = render(await assemble({ card: card({ skills: [] }), descriptor: signedDescriptorText({ offerings }), now: NOW }));
+    for (const d of DESIGNS) {
+      const text = plainText(partOf(html, d));
+      for (let i = 1; i <= 12; i++) expect(text, `${d} leaves out Job ${i}`).toMatch(new RegExp(`Job ${i}\\b`));
+      expect((text.match(/prices? not stated/gi) ?? []).length, d).toBeLessThanOrEqual(4);
+    }
+  });
+
   it("gives a price in words and a compliance claim as the operator's own", async () => {
     const html = render(await full());
     expect(html).toContain("$0.25");

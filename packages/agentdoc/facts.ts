@@ -147,7 +147,7 @@ function schemeWords(x: Rec): string {
   if (k === "http" && /bearer/i.test(str(x.scheme))) return "a bearer token";
   if (k === "oauth2" || k === "openidconnect") return "a sign-in (OAuth)";
   if (k === "mutualtls") return "a client certificate";
-  return str(x.id) || str(x.type) || "what it asks for";
+  return (str(x.id) || str(x.type)).replace(/[-_]+/g, " ") || "what it asks for";
 }
 
 /** One attestation's checks, by area, in the order its policy lists them. */
