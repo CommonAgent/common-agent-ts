@@ -6,8 +6,6 @@ name: publish
 # secret NPM_TOKEN. A package already on npm at its version is skipped.
 
 on:
-  release:
-    types: [published]
   workflow_dispatch:
     inputs:
       only:
