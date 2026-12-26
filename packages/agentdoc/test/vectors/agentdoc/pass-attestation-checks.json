@@ -1,0 +1,235 @@
+{
+  "name": "An attestation with each check's result, and a compliance claim, pass",
+  "note": "Standing carries one attestation with the policy it was held to as a source of its own (9.4), the result of each check it reports, one of them failed and one not attested, when the scan ran, and the evidence with the check it supports (9.5). Counting is a renderer's, so the document holds no count. handling.compliance quotes the Descriptor's compliance claims (6.2). The policy here is shortened to four checks.",
+  "agentdoc": {
+    "agentdoc": "v1",
+    "subject": {
+      "id": "UBMBH4BK6EIHQFVMHLSABFSQXB3JXUFZOXVZQTIERO33AD4HHAI3D7QP",
+      "handle": "tickets@example.org",
+      "name": "Ticket helper"
+    },
+    "assembled_at": "2026-12-12T09:00:02Z",
+    "assembled_by": "common-agent-doc build, run by the agent's own operator; the assembly is not signed",
+    "sources": [
+      {
+        "id": "descriptor",
+        "kind": "agent-descriptor",
+        "url": "https://tickets.example.org/.well-known/agent-descriptor.json",
+        "fetched_at": "2026-12-12T08:59:58Z",
+        "digest": "sha256:3f1c0a9e2b7d4c6f8a1e5b3d7c9f0a2e4b6d8f1a3c5e7b9d0f2a4c6e8b1d3f5a",
+        "agent_version": "1.0.0",
+        "signature": "not_checked"
+      },
+      {
+        "id": "attestation",
+        "kind": "attestation",
+        "fetched_at": "2026-12-12T09:00:00Z",
+        "digest": "sha256:57ff5b0d57ff5b0d57ff5b0d57ff5b0d57ff5b0d57ff5b0d57ff5b0d57ff5b0d",
+        "signature": "verified"
+      },
+      {
+        "id": "policy",
+        "kind": "attestation-policy",
+        "url": "https://commonagent.net/attestation/checks-0.3.json",
+        "fetched_at": "2026-12-12T09:00:01Z",
+        "digest": "sha256:0a1b2c3d0a1b2c3d0a1b2c3d0a1b2c3d0a1b2c3d0a1b2c3d0a1b2c3d0a1b2c3d",
+        "signature": "unsigned"
+      }
+    ],
+    "sections": {
+      "identity": {
+        "from": [
+          "descriptor"
+        ],
+        "does": "Answers support tickets for one organization.",
+        "acts_for": "organization"
+      },
+      "shape": {
+        "from": [
+          "descriptor"
+        ],
+        "interaction": "service"
+      },
+      "sells": {
+        "from": [
+          "descriptor"
+        ],
+        "scopes": [
+          "task-specific"
+        ],
+        "offerings": [
+          {
+            "id": "reply",
+            "name": "Reply to a ticket",
+            "scope": "task-specific",
+            "does": "Drafts a reply to one support ticket.",
+            "inputs": [
+              {
+                "name": "ticket",
+                "kind": "identifier",
+                "required": true
+              }
+            ],
+            "outputs": [
+              {
+                "name": "reply",
+                "kind": "text/markdown",
+                "when": "per_task"
+              }
+            ],
+            "state": "declared"
+          }
+        ]
+      },
+      "reaches": {
+        "from": [
+          "descriptor"
+        ],
+        "systems": [
+          {
+            "name": "tickets",
+            "access": "write",
+            "needs": "to reply to the tickets it is sent"
+          }
+        ]
+      },
+      "triggers": {
+        "from": [
+          "descriptor"
+        ],
+        "events": [
+          {
+            "system": "tickets",
+            "kind": "ticket-opened",
+            "does": "Reads the new ticket and drafts a first reply for a person to send.",
+            "state": "declared"
+          }
+        ],
+        "schedules": [
+          {
+            "every": "week",
+            "does": "Sends its owner a summary of the week's open tickets.",
+            "state": "declared"
+          }
+        ],
+        "sets_own": false,
+        "contacts": [
+          "owner"
+        ]
+      },
+      "handling": {
+        "from": [
+          "descriptor"
+        ],
+        "memory": "remembers-across-jobs",
+        "memory_pool": "each-caller",
+        "compliance": [
+          {
+            "standard": "gdpr",
+            "scope": "as processor, under the engagement's data terms"
+          }
+        ]
+      },
+      "standing": {
+        "from": [
+          "attestation",
+          "policy"
+        ],
+        "entries": [
+          {
+            "kind": "attestation",
+            "by": "Example Assurance",
+            "about": {
+              "name": "tickets",
+              "sha256": "abababababababababababababababababababababababababababababababab"
+            },
+            "as_of": "2026-12-09T17:05:00Z",
+            "expires_at": "2027-03-09T17:05:00Z",
+            "policy": {
+              "uri": "https://commonagent.net/attestation/checks-0.3.json",
+              "version": "0.3.0",
+              "source": "policy"
+            },
+            "areas": {
+              "identity": "passed",
+              "provenance": "not_attested",
+              "watching": "failed"
+            },
+            "checks": [
+              {
+                "area": "identity",
+                "area_name": "Identity",
+                "id": "unique-name",
+                "name": "Has its own name",
+                "result": "passed"
+              },
+              {
+                "area": "provenance",
+                "area_name": "Provenance",
+                "id": "reviewed",
+                "name": "Reviewed by others",
+                "result": "not_attested"
+              },
+              {
+                "area": "provenance",
+                "area_name": "Provenance",
+                "id": "known-flaws",
+                "name": "No critical flaws",
+                "result": "passed",
+                "covers": {
+                  "from": "2026-12-08",
+                  "to": "2026-12-08"
+                },
+                "recent_days": 30
+              },
+              {
+                "area": "watching",
+                "area_name": "Watching",
+                "id": "alerts-with-owner",
+                "name": "Alerts reach a person",
+                "result": "failed",
+                "covers": {
+                  "from": "2026-11-09",
+                  "to": "2026-12-09"
+                }
+              }
+            ],
+            "evidence": [
+              {
+                "what": "vulnerability scan, OSV",
+                "digest": "49a1030e49a1030e49a1030e49a1030e49a1030e49a1030e49a1030e49a1030e",
+                "producer": "Example Assurance",
+                "supports": [
+                  "provenance.known-flaws"
+                ]
+              }
+            ],
+            "signature": "verified",
+            "record": "attestation"
+          }
+        ]
+      }
+    },
+    "not_stated": [
+      "identity.name",
+      "identity.operator",
+      "shape.visibility",
+      "asked",
+      "role",
+      "sells.offerings.price",
+      "sells.samples",
+      "access",
+      "refuses",
+      "leaves",
+      "configs",
+      "handling.processed_in",
+      "handling.retention_max_days",
+      "handling.processors"
+    ],
+    "signatures": []
+  },
+  "expect": {
+    "ok": true,
+    "fail": []
+  }
+}

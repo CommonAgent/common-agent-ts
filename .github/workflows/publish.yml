@@ -9,6 +9,10 @@ on:
   release:
     types: [published]
   workflow_dispatch:
+    inputs:
+      only:
+        description: "One package to publish, such as @common-agent/agentdoc. Empty publishes every package whose version is not on npm yet."
+        required: false
 
 permissions:
   contents: read
@@ -40,4 +44,5 @@ jobs:
       - name: Publish each package not yet on npm at its version
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          ONLY: ${{ inputs.only }}
         run: node tools/publish.mjs

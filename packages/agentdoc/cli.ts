@@ -2,7 +2,7 @@
  * The command line tool, common-agent-doc: the host around the library. It
  * is the only file in the package that touches a disk.
  *
- *   common-agent-doc build <agent address | card file> [--descriptor <file|url>] [--out <dir>]
+ *   common-agent-doc build <agent address | card file> [--descriptor <file|url>] [--style label|map|overview] [--out <dir>]
  *   common-agent-doc check <agentdoc file | url> [--fetch-sources]
  *   common-agent-doc init <agent address | card file> [--out agent-descriptor.json]
  *   common-agent-doc keygen [--out agent.key]
@@ -15,7 +15,7 @@ import { signerFromUserSeed } from "@common-agent/crypto";
 import { AGENTDOC_PATH, AssembleError, assembleWithNotes, cardCandidates } from "./assemble.js";
 import { check } from "./check.js";
 import { draftFromCard, signingProblems } from "./descriptor.js";
-import { render } from "./render.js";
+import { DESIGNS, render, type Design } from "./render.js";
 import { encodeUserSeed, signDescriptor } from "./signatures.js";
 import type { AssembleInput, Finding } from "./types.js";
 import { ReadError, fetchJson, isObj, isUrl, isoSecond, parseBytes, type Rec } from "./util.js";
@@ -56,6 +56,8 @@ Options:
   --terms <file|url>        signed terms (an Agent SoW standing proposal); repeatable
   --attestation <file>      an attestation someone published about the agent; repeatable
   --eval-record <file>      a signed evaluation record about the agent; repeatable
+  --style <design>          the design the page opens with: label (the default),
+                            map or overview; the reader can switch between them
   --out <dir>               where to write (default ./agentdoc-out)
   --json                    print the result as JSON
 
@@ -118,6 +120,7 @@ interface Flags {
   out?: string;
   key?: string;
   descriptor?: string;
+  style?: Design;
   terms: string[];
   attestations: string[];
   evalRecords: string[];
@@ -126,7 +129,7 @@ interface Flags {
   help: boolean;
 }
 
-const VALUED = ["--out", "--key", "--descriptor", "--terms", "--attestation", "--eval-record"];
+const VALUED = ["--style", "--out", "--key", "--descriptor", "--terms", "--attestation", "--eval-record"];
 
 function parse(argv: string[]): Flags | string {
   const f: Flags = { positional: [], terms: [], attestations: [], evalRecords: [], json: false, fetchSources: false, help: false };
@@ -138,7 +141,10 @@ function parse(argv: string[]): Flags | string {
     else if (VALUED.includes(a)) {
       const v = argv[++i];
       if (v === undefined || v.startsWith("--")) return `${a} needs a value`;
-      if (a === "--out") f.out = v;
+      if (a === "--style") {
+        if (!DESIGNS.includes(v as Design)) return `--style is one of ${DESIGNS.join(", ")}, not ${v}`;
+        f.style = v as Design;
+      } else if (a === "--out") f.out = v;
       else if (a === "--key") f.key = v;
       else if (a === "--descriptor") f.descriptor = v;
       else if (a === "--terms") f.terms.push(v);
@@ -201,7 +207,7 @@ async function cmdBuild(f: Flags, io: Io): Promise<number> {
   const jsonPath = join(outDir, ...AGENTDOC_PATH.split("/").filter(Boolean));
   const htmlPath = join(outDir, "agentdoc.html");
   writeJson(jsonPath, doc);
-  writeFileSync(htmlPath, render(doc));
+  writeFileSync(htmlPath, render(doc, f.style ? { style: f.style } : {}));
   const report = await check(doc);
   const descriptorFailed = doc.sources.some((s) => s.kind === "agent-descriptor" && s.signature === "failed");
   const code = report.ok && !descriptorFailed ? 0 : 1;
