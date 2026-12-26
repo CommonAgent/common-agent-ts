@@ -47,6 +47,12 @@ const also = (x: Offer): string => `<section class="also"><div><h3>${esc(x.name)
   facets(x),
 ].filter(Boolean).join(" "))}${sup(x.src)}</p></div><div class="p">${price(x, "Price not stated")}</div></section>`;
 
+/** Many more offers: one box, each by name with its price, or saying once that none gives one. */
+function alsoMany(xs: Offer[]): string {
+  const none = xs.every((x) => !x.price);
+  return `<section class="also many"><h3>It also offers${none ? "<small>Price not stated</small>" : ""}</h3><ul>${xs.map((x) => `<li>${esc(x.name)}${x.label ? ` (${esc(x.label)})` : ""}${none ? "" : `: ${price(x, "Price not stated")}`}</li>`).join("")}</ul></section>`;
+}
+
 export function overview(f: Facts, o: RenderOptions): string {
   const [first, ...others] = f.offers;
   const st = f.starts, fr = f.files, a = f.attested;
@@ -71,7 +77,7 @@ export function overview(f: Facts, o: RenderOptions): string {
   return `<div class="wrap">
   <header class="top"><div><h1>${esc(f.name)}</h1>${lede(f)}${byLine(f)}</div>${f.isPackage ? "" : `<section class="reach"><h2>Send it work</h2>${reachIt(f, o)}${f.present ? `<p>You need: ${esc(f.present)}${sup(f.presentSrc)}</p>` : ""}${f.admission ? `<p>Who it accepts: ${esc(f.admission)}${sup(f.admissionSrc)}</p>` : ""}</section>`}</header>
   ${first ? desk(first) : ""}
-  ${others.map(also).join("")}
+  ${others.length > 4 ? alsoMany(others) : others.map(also).join("")}
   <div class="body${panel ? "" : " alone"}"><div class="prose">
       ${starts}
       ${f.systems ? `<p>${f.systems.length ? `It uses: ${esc(joinWords(f.systems.map((y) => `${y.name} (${y.access.toLowerCase()})`)))}.` : "It uses no other system."}${sup(f.systemsSrc)}</p>` : ""}
