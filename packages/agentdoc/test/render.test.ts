@@ -170,6 +170,14 @@ describe("render", () => {
     expect(html).not.toContain("javascript:");
   });
 
+  it("keeps what the host adds apart from the document, and above every design where it is a notice", async () => {
+    const html = render(await full(), { name: "Kitchen helper", host: { name: "Example Host", notices: ["Paused. Messages wait <until> it resumes."], parts: [{ title: "How to call it", items: ["Ask the host for a key"], code: "send(\"<hello>\")" }] } });
+    expect(html).toContain("<h1>Kitchen helper</h1>");
+    expect(html.indexOf("Paused. Messages wait &lt;until&gt; it resumes.")).toBeLessThan(html.indexOf('<div class="L">'));
+    expect(html).toContain("From Example Host. This is not part of the AgentDoc.");
+    expect(html).toContain("send(&quot;&lt;hello&gt;&quot;)");
+  });
+
   it("says once that an agent acts only when asked", async () => {
     const html = render(await assemble({ card: card(), descriptor: signedDescriptorText({ triggers: { events: [], schedules: [], sets_own: false, contacts: [] } }), now: NOW }));
     expect(html).toContain("It acts only when it is sent a request.");

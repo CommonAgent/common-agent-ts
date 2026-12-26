@@ -35,6 +35,14 @@ export interface RenderOptions {
   json?: string;
   /** Links a host adds beside the address, such as one to send the agent work. Each `href` is an http(s) address or a path on the host's own site. */
   links?: ReadonlyArray<{ label: string; href: string }>;
+  /** The name to title the page with, where the host knows the agent by a better one than its card gives. */
+  name?: string;
+  /**
+   * What the site serving the page adds, kept apart from the document and said
+   * to be the host's: notices shown above every design (it is paused, its
+   * checks are about an earlier version), and closed parts below.
+   */
+  host?: { name: string; notices?: readonly string[]; parts?: ReadonlyArray<{ title: string; items?: readonly string[]; code?: string }> };
   /** Drawn inside another page: no outer margin, and links leave the frame. */
   embed?: boolean;
 }
@@ -47,6 +55,8 @@ const checksByName = (a: Attested): string => `<details><summary>All ${a.n.p + a
 export function render(doc: AgentDoc, opts: RenderOptions = {}): string {
   const style: Design = DESIGNS.includes(opts.style as Design) ? (opts.style as Design) : "label";
   const f = factsOf(doc);
+  if (opts.name?.trim()) f.name = opts.name.trim();
+  const host = opts.host;
   const json = safe(opts.json ?? "./.well-known/agentdoc.json");
   const out = opts.embed ? ` target="_top"` : "";
   return `<!doctype html>
@@ -66,6 +76,7 @@ ${DESIGNS.map((d) => `<input type="radio" name="ad-design" id="ad-${d}" class="p
 <nav class="bar" aria-label="Design"><span>AgentDoc</span><span class="picks">${DESIGNS.map((d) => `<label for="ad-${d}">${cap(d)}</label>`).join("")}</span><a href="${json}"${out}>JSON</a></nav>
 ${symbols}
 <main>
+${host?.notices?.length ? `<div class="notices" role="note">${host.notices.map((x) => `<p>${esc(x)}</p>`).join("")}</div>` : ""}
 <div class="L">${label(f, opts)}</div>
 <div class="M">${map(f, opts)}</div>
 <div class="O">${overview(f, opts)}</div>
@@ -73,6 +84,7 @@ ${symbols}
 ${f.isPackage ? `<p class="pkg">This page describes a package: what any agent installed from it will declare. It says nothing about any agent that is running.</p>` : ""}
 ${f.attested ? checksByName(f.attested) : ""}
 <details class="every"><summary>Every fact, and where it came from</summary><div class="bands">${detail(doc)}</div></details>
+${(host?.parts ?? []).map((x) => `<details class="part"><summary>${esc(x.title)}</summary><p class="note">From ${esc(host!.name)}. This is not part of the AgentDoc.</p>${x.items?.length ? `<ul>${x.items.map((i) => `<li>${esc(i)}</li>`).join("")}</ul>` : ""}${x.code ? `<pre>${esc(x.code)}</pre>` : ""}</details>`).join("\n")}
 <footer><ol>${f.sources.map((x) => `<li>${esc(x)}</li>`).join("")}</ol><p>${f.assembled ? `Put together on ${f.assembled} from what the agent and others have published.` : "Fixed to its package, not to a moment."}${f.stale ? ` Treat it as an old view after ${f.stale}.` : ""}<br><a href="https://agentdoc.net"${out}>What an AgentDoc is</a></p></footer>
 </div></div>
 </main>

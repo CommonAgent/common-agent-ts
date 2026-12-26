@@ -199,6 +199,14 @@ sup{font:500 .62em/0 "Schibsted Grotesk",system-ui,sans-serif;letter-spacing:0;m
 .names ul{display:grid;gap:5px;font-size:15px;line-height:1.35}
 .names li{display:grid;grid-template-columns:13px minmax(0,1fr);gap:9px}
 .names i{height:13px;margin-top:3px}
+.notices{background:#0B0B0B;color:#fff;max-width:1240px;margin:0 auto 20px;padding:14px 20px;font-size:17px;line-height:1.4;display:grid;gap:6px}
+.notices p{padding-left:30px;position:relative;font-weight:600}
+.notices p::before{content:"!";position:absolute;left:0;top:1px;width:20px;height:20px;line-height:20px;text-align:center;font-size:15px;font-weight:800;background:#fff;color:#0B0B0B;border-radius:3px}
+#ad-map:checked~main .notices,#ad-overview:checked~main .notices{max-width:none;margin:0;padding:14px max(28px,calc((100vw - 1240px)/2))}
+.part{padding-bottom:4px}
+.part ul{list-style:disc;padding:0 0 12px 20px}
+.part .note{padding-bottom:8px}
+.part pre{margin:0 0 14px;padding:14px;background:var(--wash);overflow-x:auto;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 .pkg{padding:14px 0;font-size:17px;border-top:1.5px solid var(--line)}
 .bands{padding-bottom:12px;line-height:1.5}
 .band{border-top:1px solid var(--line)}
