@@ -489,6 +489,8 @@ export async function assembleWithNotes(input: AssembleInput): Promise<Assembled
   // handling: where it runs, from the Descriptor; where content is processed and how long it is kept, from signed terms.
   const handling = new Section();
   if (d && arr(d.hosted_in).length) handling.put("hosted_in", d.hosted_in, descId);
+  // Compliance claims, the operator's word (Sections 6.9 and 9.5); one without a standard or a scope makes the whole member unreadable, which is not stated.
+  if (d && arr(d.compliance).length && arr(d.compliance).every((x) => isObj(x) && text(x.standard) && text(x.scope))) handling.put("compliance", d.compliance, descId);
   const conf = usedTerms.find((t) => isObj(t.value.confidentiality));
   if (conf) {
     const k = conf.value.confidentiality as Rec;
@@ -501,7 +503,7 @@ export async function assembleWithNotes(input: AssembleInput): Promise<Assembled
 
   const subjectId = d && isObj(d.subject) && text(d.subject.id) ? String(d.subject.id) : undefined;
   applyEvalRecords(ctx, sections, input.evalRecords ?? [], subjectId);
-  applyAttestations(ctx, sections, input.attestations ?? []);
+  await applyAttestations(ctx, sections, input.attestations ?? []);
 
   // The subject: its key where a Descriptor binds one, else the card's address, which is the most stable name the card gives.
   const subject: { id: string; handle?: string; name?: string } = {
@@ -760,11 +762,73 @@ function applyEvalRecords(ctx: Context, sections: Record<string, AgentDocSection
   if (entries.length) sections.standing = { ...standing, entries };
 }
 
+const RESULTS = ["passed", "failed", "not_attested"];
+
+/** One check's result and what it covers, from the bare word or the object an attestation may use. A word that is none of the three is no result. */
+function checkResult(v: unknown): { result: string; covers?: unknown } | null {
+  const result = isObj(v) ? v.result : v;
+  if (typeof result !== "string" || !RESULTS.includes(result)) return null;
+  return { result, ...(isObj(v) && isObj(v.covers) ? { covers: v.covers } : {}) };
+}
+
+/** The policy an attestation was held to, read once and listed as a source (Section 9.4); null when it cannot be read. */
+async function policyOf(ctx: Context, uri: string, seen: Map<string, { id: string; value: Rec } | null>): Promise<{ id: string; value: Rec } | null> {
+  if (seen.has(uri)) return seen.get(uri)!;
+  let got: { id: string; value: Rec } | null = null;
+  try {
+    const l = await fetchJson(ctx.f, uri, ctx.now);
+    if (isObj(l.value) && Array.isArray(l.value.checks)) {
+      const id = newId(ctx, "policy");
+      ctx.sources.push(sourceEntry(id, "attestation-policy", l, Array.isArray(l.value.signatures) && l.value.signatures.length ? "not_checked" : "unsigned", true));
+      got = { id, value: l.value };
+    }
+  } catch {
+    got = null;
+  }
+  if (!got) ctx.notes.push(`The list of checks at ${uri} could not be read, so checks are listed by their ids.`);
+  seen.set(uri, got);
+  return got;
+}
+
+/** Every check an attestation reports, in the policy's order with its names where the policy was read (Section 9.5). One it says nothing about is not attested, as the attestation's own rules have it. */
+function checksOf(areas: Rec, policy: Rec | null): Rec[] {
+  const said = new Map<string, { result: string; covers?: unknown }>();
+  for (const [area, a] of Object.entries(areas)) {
+    if (!isObj(a) || !isObj(a.checks)) continue;
+    for (const [id, v] of Object.entries(a.checks)) {
+      const r = checkResult(v);
+      if (r) said.set(`${area}.${id}`, r);
+    }
+  }
+  if (!policy) return [...said].map(([k, r]) => ({ area: k.slice(0, k.indexOf(".")), id: k.slice(k.indexOf(".") + 1), ...r }));
+  const names = new Map(arr(policy.areas).filter(isObj).map((a) => [str(a.id), text(a.name)]));
+  const recent = new Set(arr<unknown>(policy.recent_checks).map(String));
+  const days = typeof policy.recent_days === "number" ? policy.recent_days : undefined;
+  const out: Rec[] = [];
+  for (const c of arr(policy.checks).filter(isObj)) {
+    const key = `${str(c.area)}.${str(c.id)}`;
+    const r = said.get(key) ?? { result: "not_attested" };
+    said.delete(key);
+    out.push({
+      area: str(c.area),
+      ...(names.get(str(c.area)) ? { area_name: names.get(str(c.area)) } : {}),
+      id: str(c.id),
+      ...(text(c.name) ? { name: c.name } : {}),
+      ...r,
+      ...(recent.has(key) && days !== undefined ? { recent_days: days } : {}),
+    });
+  }
+  // A check the attestation reports and the list does not hold is still the attester's word.
+  for (const [k, r] of said) out.push({ area: k.slice(0, k.indexOf(".")), id: k.slice(k.indexOf(".") + 1), ...r });
+  return out;
+}
+
 /** Attestations: carried, attributed and never audited (Section 9.5, standing). A failed one is shown, not dropped (Section 8.1). */
-function applyAttestations(ctx: Context, sections: Record<string, AgentDocSection>, attestations: object[]): void {
+async function applyAttestations(ctx: Context, sections: Record<string, AgentDocSection>, attestations: object[]): Promise<void> {
   if (!attestations.length) return;
   const standing = sections.standing ?? { from: [] as string[] };
   const entries = arr(standing.entries);
+  const policies = new Map<string, { id: string; value: Rec } | null>();
   for (const a of attestations) {
     const opened = openAttestation(a);
     const id = newId(ctx, "attestation");
@@ -782,6 +846,16 @@ function applyAttestations(ctx: Context, sections: Record<string, AgentDocSectio
     const subj = arr(st.subject).filter(isObj)[0];
     const areas: Rec = {};
     if (isObj(pr.areas)) for (const [k, v] of Object.entries(pr.areas)) areas[k] = isObj(v) ? v.result : v;
+    const pol = isObj(pr.policy) ? pr.policy : undefined;
+    const read = pol && isUrl(str(pol.uri)) ? await policyOf(ctx, str(pol.uri), policies) : null;
+    if (read) standing.from = unique([...standing.from, read.id]);
+    const checks = isObj(pr.areas) ? checksOf(pr.areas, read?.value ?? null) : [];
+    const evidence = arr(pr.evidence).filter(isObj).filter((e) => text(e.what)).map((e) => ({
+      what: e.what,
+      ...(text(e.digest) ? { digest: e.digest } : {}),
+      ...(text(e.producer) ? { producer: e.producer } : {}),
+      ...(Array.isArray(e.supports) && e.supports.length ? { supports: e.supports.filter((x) => typeof x === "string") } : {}),
+    }));
     entries.push({
       kind: "attestation",
       ...(attester && text(attester.name) ? { by: attester.name } : text(pr.by) ? { by: pr.by } : opened.check.by ? { by: opened.check.by } : {}),
@@ -789,7 +863,10 @@ function applyAttestations(ctx: Context, sections: Record<string, AgentDocSectio
       ...(subj ? { about: { ...(text(subj.name) ? { name: subj.name } : {}), ...(isObj(subj.digest) && text(subj.digest.sha256) ? { sha256: subj.digest.sha256 } : {}) } } : {}),
       ...(text(pr.checked_at) ?? text(pr.produced_at) ? { as_of: text(pr.checked_at) ?? text(pr.produced_at) } : {}),
       ...(text(pr.expires_at) ? { expires_at: pr.expires_at } : {}),
+      ...(pol && text(pol.uri) ? { policy: { uri: pol.uri, ...(text(pol.version) ? { version: pol.version } : {}), ...(read ? { source: read.id } : {}) } } : {}),
       ...(Object.keys(areas).length ? { areas } : {}),
+      ...(checks.length ? { checks } : {}),
+      ...(evidence.length ? { evidence } : {}),
       ...(text(pr.words) ? { words: pr.words } : {}),
       signature: state,
       record: id,

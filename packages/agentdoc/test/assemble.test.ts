@@ -364,4 +364,55 @@ describe("the package AgentDoc (Section 13.4)", () => {
     const bound = JSON.stringify({ ...JSON.parse(files["agent-descriptor.json"]!), subject: { id: SUBJECT_KEY } });
     await expect(assemble({ package: files["plugin.json"]!, descriptor: bound, now: NOW })).rejects.toThrow(/describes an agent that exists/);
   });
+
+  describe("an attestation's checks (Section 9.5)", () => {
+    const POLICY = "https://commonagent.net/attestation/checks-0.3.json";
+    const policy = {
+      version: "0.3.0", recent_days: 30, recent_checks: ["provenance.known-flaws"],
+      areas: [{ id: "identity", name: "Identity" }, { id: "provenance", name: "Provenance" }],
+      checks: [{ area: "identity", id: "unique-name", name: "Has its own name" }, { area: "provenance", id: "reviewed", name: "Reviewed by others" }, { area: "provenance", id: "known-flaws", name: "No critical flaws" }],
+    };
+    const said = {
+      policy: { uri: POLICY, version: "0.3.0" },
+      areas: { identity: { result: "passed", checks: { "unique-name": "passed" } }, provenance: { result: "failed", checks: { "known-flaws": { result: "failed", covers: { from: "2026-10-31", to: "2026-10-31" } }, extra: "passed", odd: "excellent" } } },
+      evidence: [{ what: "vulnerability scan, OSV", digest: "4".repeat(64), producer: "An Example Attester", supports: ["provenance.known-flaws"] }],
+    };
+    type Entry = { checks: Array<Record<string, unknown>>; policy: Record<string, unknown>; evidence: unknown[]; areas: unknown };
+    const entryOf = (doc: { sections: Record<string, unknown> }): Entry => (doc.sections.standing as { entries: Entry[] }).entries[0]!;
+
+    it("lists every check of the policy with its name and result, a silent one as not attested, and cites the policy", async () => {
+      const doc = await assemble({ card: card(), attestations: [attestation(said)], fetch: fakeFetch({ [POLICY]: policy }), now: NOW });
+      const e = entryOf(doc);
+      expect(e.areas).toEqual({ identity: "passed", provenance: "failed" });
+      expect(e.checks).toEqual([
+        { area: "identity", area_name: "Identity", id: "unique-name", name: "Has its own name", result: "passed" },
+        { area: "provenance", area_name: "Provenance", id: "reviewed", name: "Reviewed by others", result: "not_attested" },
+        { area: "provenance", area_name: "Provenance", id: "known-flaws", name: "No critical flaws", result: "failed", covers: { from: "2026-10-31", to: "2026-10-31" }, recent_days: 30 },
+        { area: "provenance", id: "extra", result: "passed" },
+      ]);
+      expect(e.evidence).toEqual(said.evidence);
+      const source = doc.sources.find((s) => s.kind === "attestation-policy")!;
+      expect(source.url).toBe(POLICY);
+      expect(source.digest).toMatch(/^sha256:/);
+      expect(e.policy).toEqual({ uri: POLICY, version: "0.3.0", source: source.id });
+      expect(doc.sections.standing!.from).toContain(source.id);
+      expect((await check(doc)).ok).toBe(true);
+      expect(schemaErrors(doc)).toEqual([]);
+    });
+
+    it("lists only what the attestation says, by id, when the policy cannot be read", async () => {
+      const { doc, notes } = await assembleWithNotes({ card: card(), attestations: [attestation(said)], fetch: fakeFetch({}), now: NOW });
+      expect(entryOf(doc).checks.map((c) => `${c.area}.${c.id} ${c.result}`)).toEqual(["identity.unique-name passed", "provenance.known-flaws failed", "provenance.extra passed"]);
+      expect(doc.sources.some((s) => s.kind === "attestation-policy")).toBe(false);
+      expect(notes.join(" ")).toContain("could not be read");
+    });
+  });
+
+  it("carries the Descriptor's compliance claims, and drops the member whole when one cannot be read", async () => {
+    const claim = { standard: "gdpr", scope: "as processor" };
+    const good = await assemble({ card: card(), descriptor: signedDescriptorText({ compliance: [claim] }), now: NOW });
+    expect(good.sections.handling!.compliance).toEqual([claim]);
+    const bad = await assemble({ card: card(), descriptor: signedDescriptorText({ compliance: [claim, { standard: "soc2" }] }), now: NOW });
+    expect(bad.sections.handling?.compliance).toBeUndefined();
+  });
 });

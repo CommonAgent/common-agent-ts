@@ -148,7 +148,7 @@ export function evalRecord(cases: unknown[], extra: Record<string, unknown> = {}
 }
 
 /** An attestation in a DSSE envelope, signed by an attester. */
-export function attestation(): Record<string, unknown> {
+export function attestation(extra: Record<string, unknown> = {}): Record<string, unknown> {
   const attester = labelSigner("agentdoc test key: attester");
   const statement = {
     _type: "https://in-toto.io/Statement/v1",
@@ -160,6 +160,7 @@ export function attestation(): Record<string, unknown> {
       expires_at: "2027-01-30T09:00:00Z",
       areas: { identity: { result: "passed" }, spend: { result: "not_attested" } },
       words: "Checked the identity area only.",
+      ...extra,
     },
   };
   const payload = utf8(JSON.stringify(statement));

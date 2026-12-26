@@ -25,6 +25,26 @@ You can also give it a card file instead of an address:
 
     npx @common-agent/agentdoc build ./agent-card.json
 
+## Choose how the page looks
+
+The page holds three designs of the same facts, and whoever reads it can switch
+between them at the top:
+
+| Design | What it is |
+|---|---|
+| `label` | A facts label, like the one on a package. Every row is in the same order for every agent, so two can be compared side by side. The default. |
+| `map` | What goes in, what comes out, the systems it reads and changes, and where it stops. |
+| `overview` | What you send and what you get, drawn as papers, then a short account. |
+
+`--style` picks the one your page opens with:
+
+    npx @common-agent/agentdoc build https://your-agent.example --style map
+
+The page is one file. It fetches nothing and runs no script. Everything on it
+is a fact from the document, a fixed phrase, or your own words in quotation
+marks, so building it needs no language model. Every design shows what the
+agent has not stated, and names every check it failed.
+
 ## Publish the two files
 
 Put both files on your agent's own site, so these addresses serve them:
@@ -84,7 +104,8 @@ read it.
 | The Descriptor | `/.well-known/agent-descriptor.json`, or `--descriptor` | whom it acts for, its offerings, what it refuses, what it reaches and keeps |
 | Signed terms | the card's terms extension, or `--terms` | prices, where content is processed, how long it is kept |
 | Evaluation records | `--eval-record` | which offerings and questions were confirmed or failed |
-| Attestations | `--attestation` | what others published about it |
+| Attestations | `--attestation` | what others checked: each check, its result, and the scans behind it |
+| The list of checks | the address an attestation names | the name of each check |
 
 It verifies each signature it can and records the result per source:
 `verified`, `unsigned`, `failed` or `not_checked`. A Descriptor or terms whose
@@ -102,7 +123,7 @@ import { assemble, check, render } from "@common-agent/agentdoc";
 
 const doc = await assemble({ address: "https://your-agent.example" });
 const report = await check(doc);
-const page = render(doc);
+const page = render(doc); // or render(doc, { style: "map" })
 ```
 
 `assemble` also takes `card`, `descriptor`, `terms`, `attestations` and

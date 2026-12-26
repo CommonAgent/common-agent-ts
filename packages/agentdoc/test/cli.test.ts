@@ -181,4 +181,13 @@ describe("common-agent-doc, end to end", () => {
       expect(r.stdout, c).not.toMatch(/agent ?mesh|—/i);
     }
   });
+
+  it("writes the page in the design asked for, and refuses one it does not know", async () => {
+    const dir = tempDir(), f = fakeFetch({ [CARD_URL]: card() });
+    expect((await run(["build", ORIGIN, "--style", "map"], dir, f)).code).toBe(0);
+    expect(readFileSync(join(dir, "agentdoc-out", "agentdoc.html"), "utf8")).toContain('id="ad-map" class="pick" checked');
+    const bad = await run(["build", ORIGIN, "--style", "poster"], dir, f);
+    expect(bad.code).toBe(2);
+    expect(bad.stderr).toContain("--style is one of label, map, overview, not poster");
+  });
 });
