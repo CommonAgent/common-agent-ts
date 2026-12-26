@@ -28,14 +28,9 @@ jobs:
         with:
           node-version: "22"
           registry-url: "https://registry.npmjs.org"
-      - name: The token is there
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: |
-          if [ -z "$NODE_AUTH_TOKEN" ]; then
-            echo "::error::NPM_TOKEN is not set. Add an npm token with publish rights to the @common-agent scope as a repository secret."
-            exit 1
-          fi
+      # Trusted publishing needs npm 11.5.1 or later. npm exchanges the job's own
+      # GitHub identity for a short-lived right to publish, so no token is kept.
+      - run: npm install -g npm@11.6.2 --no-audit --no-fund
       - run: npm ci
       - run: node tools/check-standards-pin.mjs --remote
       - run: npm run typecheck
@@ -43,6 +38,5 @@ jobs:
       - run: npm run build
       - name: Publish each package not yet on npm at its version
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           ONLY: ${{ inputs.only }}
         run: node tools/publish.mjs
